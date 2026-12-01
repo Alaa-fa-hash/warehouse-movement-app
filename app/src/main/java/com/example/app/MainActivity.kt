@@ -723,7 +723,12 @@ internal fun writePng(
     canvas.drawColor(android.graphics.Color.WHITE)
     canvas.drawRect(0f, 0f, width.toFloat(), headerHeight * scale, paint.apply { color = pale })
     text(salesperson.ifBlank { if (mode == "مفرق") "مبيعات مفرق" else "حركة جملة" }, logicalWidth - 24f, 62f, 28f, navy, Paint.Align.RIGHT)
-    text("التاريخ: ${rows.firstOrNull()?.date ?: retailRows.firstOrNull()?.date ?: ""}", logicalWidth - 24f, 106f, 18f, android.graphics.Color.rgb(104, 119, 130), Paint.Align.RIGHT)
+    val exportedDate = if (mode == "مفرق") {
+        retailRows.firstOrNull()?.date.orEmpty()
+    } else {
+        rows.firstOrNull()?.date.orEmpty()
+    }
+    text("التاريخ: $exportedDate", logicalWidth - 24f, 106f, 18f, android.graphics.Color.rgb(104, 119, 130), Paint.Align.RIGHT)
 
     var y = headerHeight
     canvas.drawRect(0f, y * scale, width.toFloat(), (y + summaryHeight) * scale, paint.apply { color = android.graphics.Color.WHITE })
