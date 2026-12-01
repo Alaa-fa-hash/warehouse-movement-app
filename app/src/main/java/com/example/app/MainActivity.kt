@@ -686,10 +686,10 @@ internal fun writePng(
     val pixelRatio = 4f
     val width = (logicalWidth * pixelRatio).toInt()
     val scale = pixelRatio
-    val headerHeight = 164f
-    val summaryHeight = 70f
-    val tableHeaderHeight = 46f
-    val rowHeight = 50f
+    val headerHeight = 174f
+    val summaryHeight = 78f
+    val tableHeaderHeight = 54f
+    val rowHeight = 58f
     val rowCount = if (mode == "مفرق") retailRows.size else rows.size
     val height = ((headerHeight + summaryHeight + tableHeaderHeight + (rowCount + 1) * rowHeight) * scale).toInt()
     val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
@@ -722,22 +722,22 @@ internal fun writePng(
     }
     canvas.drawColor(android.graphics.Color.WHITE)
     canvas.drawRect(0f, 0f, width.toFloat(), headerHeight * scale, paint.apply { color = pale })
-    text(salesperson.ifBlank { if (mode == "مفرق") "مبيعات مفرق" else "حركة جملة" }, logicalWidth - 24f, 62f, 28f, navy, Paint.Align.RIGHT)
+    text(salesperson.ifBlank { if (mode == "مفرق") "مبيعات مفرق" else "حركة جملة" }, logicalWidth - 24f, 66f, 31f, navy, Paint.Align.RIGHT)
     val exportedDate = if (mode == "مفرق") {
         retailRows.firstOrNull()?.date.orEmpty()
     } else {
         rows.firstOrNull()?.date.orEmpty()
     }
-    text("التاريخ: $exportedDate", logicalWidth - 24f, 106f, 18f, android.graphics.Color.rgb(104, 119, 130), Paint.Align.RIGHT)
+    text("التاريخ: $exportedDate", logicalWidth - 24f, 114f, 22f, android.graphics.Color.rgb(104, 119, 130), Paint.Align.RIGHT)
 
     var y = headerHeight
     canvas.drawRect(0f, y * scale, width.toFloat(), (y + summaryHeight) * scale, paint.apply { color = android.graphics.Color.WHITE })
     if (mode == "مفرق") {
-        text("المبيع: ${retailRows.sumOf { it.carton + it.box }}", logicalWidth / 2f, y + 44f, 21f, green)
+        text("المبيع: ${retailRows.sumOf { it.carton + it.box }}", logicalWidth / 2f, y + 50f, 24f, green)
     } else {
         val summary = listOf("الإدخالات: ${rows.sumOf { it.loading }}", "الإخراجات: ${rows.sumOf { it.returned }}", "المبيع: ${rows.sumOf { it.sale }}")
         val positions = listOf(logicalWidth - 68f, logicalWidth / 2f, 68f)
-        summary.forEachIndexed { index, value -> text(value, positions[index], y + 44f, 16f, if (index == 2) green else navy) }
+        summary.forEachIndexed { index, value -> text(value, positions[index], y + 50f, 19f, if (index == 2) green else navy) }
     }
     y += summaryHeight
 
@@ -749,18 +749,18 @@ internal fun writePng(
     val widths = weights.map { it * logicalWidth }
     fun drawRowBackground(top: Float, color: Int) { canvas.drawRect(0f, top * scale, width.toFloat(), (top + rowHeight) * scale, paint.apply { this.color = color }) }
     canvas.drawRect(0f, y * scale, width.toFloat(), (y + tableHeaderHeight) * scale, paint.apply { color = teal })
-    headers.forEachIndexed { index, header -> text(header, xStarts[index] + widths[index] / 2f, y + 30f, 14f, android.graphics.Color.WHITE) }
+    headers.forEachIndexed { index, header -> text(header, xStarts[index] + widths[index] / 2f, y + 36f, 17f, android.graphics.Color.WHITE) }
     y += tableHeaderHeight
     values.forEachIndexed { rowIndex, row ->
         drawRowBackground(y, if (rowIndex % 2 == 0) android.graphics.Color.WHITE else rowAlt)
-        row.forEachIndexed { index, value -> text(value, xStarts[index] + widths[index] / 2f, y + 34f, if (index == 4 && mode == "جملة") 14f else 13f, cellColor(value, index)) }
+        row.forEachIndexed { index, value -> text(value, xStarts[index] + widths[index] / 2f, y + 40f, if (index == 4 && mode == "جملة") 17f else 16f, cellColor(value, index)) }
         paint.color = android.graphics.Color.rgb(218, 232, 235)
         canvas.drawRect(0f, (y + rowHeight - 0.5f) * scale, width.toFloat(), (y + rowHeight) * scale, paint)
         y += rowHeight
     }
     val totals = if (mode == "مفرق") listOf("${retailRows.sumOf { it.box }}", "${retailRows.sumOf { it.carton }}", "الإجمالي", "") else listOf("${rows.sumOf { it.sale }}", "${rows.sumOf { it.returned }}", "${rows.sumOf { it.loading }}", "", "الإجمالي", "")
     canvas.drawRect(0f, y * scale, width.toFloat(), (y + rowHeight) * scale, paint.apply { color = totalColor })
-    totals.forEachIndexed { index, value -> text(value, xStarts[index] + widths[index] / 2f, y + 34f, 14f, if (value == "0") muted else if (index < 2) green else navy) }
+    totals.forEachIndexed { index, value -> text(value, xStarts[index] + widths[index] / 2f, y + 40f, 17f, if (value == "0") muted else if (index < 2) green else navy) }
     val output = if (uri.scheme == "file") java.io.FileOutputStream(uri.path ?: error("مسار PNG غير صالح")) else context.contentResolver.openOutputStream(uri)
     output?.use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         ?: error("تعذر إنشاء صورة PNG")
