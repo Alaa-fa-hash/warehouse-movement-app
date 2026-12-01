@@ -207,6 +207,7 @@ private fun WarehouseApp() {
     val mode = if (selectedMode == "مفرق") SalesMode.RETAIL else SalesMode.WHOLESALE
     val salespeople = invoices.map { it.salesperson }.filter(String::isNotBlank).distinct().sorted()
     val filteredInvoices = invoices.filterForMode(mode, selectedSalesperson)
+    val taskDate = invoices.firstOrNull()?.date?.let(::reportDate).orEmpty()
     val priorityOrder = priorityCodes.withIndex().associate { it.value to it.index }
     val orderedInvoices = filteredInvoices.sortedWith(compareBy({ priorityOrder[it.itemCode] ?: 1000 }, { it.itemName }, { it.unit }))
     val reportGroups = orderedInvoices.groupBy { it.salesperson.ifBlank { "غير محدد" } }
@@ -275,6 +276,7 @@ private fun WarehouseApp() {
                             ReportCard(
                                 mode = selectedMode,
                                 salespersonName = "كل المندوبين",
+                                taskDate = taskDate,
                                 rows = reportRows,
                                 retailRows = retailRows(orderedInvoices, aliases, priorityOrder),
                                 onExportPng = { exportRows = reportRows; pngExporter.launch("warehouse-report.png") },
@@ -287,6 +289,7 @@ private fun WarehouseApp() {
                                 ReportCard(
                                     mode = selectedMode,
                                     salespersonName = person,
+                                    taskDate = taskDate,
                                     rows = personRows,
                                     retailRows = retailRows(personInvoices, aliases, priorityOrder),
                                     onExportPng = { sharePngReport(context, person, personRows, selectedMode, retailRows(personInvoices, aliases, priorityOrder)) },
@@ -405,14 +408,6 @@ private fun normalizedUnit(value: String): String = value.replace(Regex("\\s+"),
 
 private fun reportDate(epochMillis: Long): String =
     SimpleDateFormat("dd/MM/yyyy", Locale.US).format(Date(epochMillis))
-
-private fun reportDateLabel(mode: String, rows: List<ReportRow>, retailRows: List<RetailReportRow>): String {
-    val dates = (if (mode == "مفرق") retailRows.map { it.date } else rows.map { it.date })
-        .filter(String::isNotBlank)
-        .distinct()
-        .sorted()
-    return dates.firstOrNull().orEmpty()
-}
 
 @Composable
 private fun Header() {
@@ -597,6 +592,7 @@ private fun ReportsHeader(mode: String, filteredCount: Int, onExportExcel: () ->
 private fun ReportCard(
     mode: String,
     salespersonName: String,
+    taskDate: String,
     rows: List<ReportRow>,
     retailRows: List<RetailReportRow>,
     onExportPng: () -> Unit,
@@ -612,7 +608,7 @@ private fun ReportCard(
             Column(Modifier.fillMaxWidth().background(PaleBlue).padding(22.dp), horizontalAlignment = Alignment.End) {
                 Text(salespersonName, color = Navy, fontSize = 25.sp, fontWeight = FontWeight.Bold)
                 Text("مبيعات $mode", color = Color(0xFF687782), fontSize = 15.sp)
-                Text(reportDateLabel(mode, rows, retailRows), color = Color(0xFF687782), fontSize = 14.sp)
+                Text(taskDate, color = Color(0xFF687782), fontSize = 14.sp)
             }
             if (mode == "مفرق") {
                 Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
