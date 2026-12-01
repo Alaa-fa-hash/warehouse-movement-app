@@ -406,16 +406,12 @@ private fun normalizedUnit(value: String): String = value.replace(Regex("\\s+"),
 private fun reportDate(epochMillis: Long): String =
     SimpleDateFormat("dd/MM/yyyy", Locale.US).format(Date(epochMillis))
 
-private fun reportDateLabel(rows: List<ReportRow>, retailRows: List<RetailReportRow>): String {
-    val dates = (rows.map { it.date } + retailRows.map { it.date })
+private fun reportDateLabel(mode: String, rows: List<ReportRow>, retailRows: List<RetailReportRow>): String {
+    val dates = (if (mode == "مفرق") retailRows.map { it.date } else rows.map { it.date })
         .filter(String::isNotBlank)
         .distinct()
         .sorted()
-    return when (dates.size) {
-        0 -> ""
-        1 -> dates.first()
-        else -> "${dates.first()} إلى ${dates.last()}"
-    }
+    return dates.firstOrNull().orEmpty()
 }
 
 @Composable
@@ -616,7 +612,7 @@ private fun ReportCard(
             Column(Modifier.fillMaxWidth().background(PaleBlue).padding(22.dp), horizontalAlignment = Alignment.End) {
                 Text(salespersonName, color = Navy, fontSize = 25.sp, fontWeight = FontWeight.Bold)
                 Text("مبيعات $mode", color = Color(0xFF687782), fontSize = 15.sp)
-                Text(reportDateLabel(rows, retailRows), color = Color(0xFF687782), fontSize = 14.sp)
+                Text(reportDateLabel(mode, rows, retailRows), color = Color(0xFF687782), fontSize = 14.sp)
             }
             if (mode == "مفرق") {
                 Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
