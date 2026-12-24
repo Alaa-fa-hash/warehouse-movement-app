@@ -130,7 +130,7 @@ private fun WarehouseApp() {
     val preferences = remember(context) { context.getSharedPreferences("warehouse_preferences", android.content.Context.MODE_PRIVATE) }
     val savedImportFile = remember(context) { File(context.filesDir, "imports/last-report.xlsx") }
     var priorityCodes by remember {
-        mutableStateOf(preferences.getString("priority_codes", "")!!.split('|').filter { it.isNotBlank() }.take(4))
+        mutableStateOf(preferences.getString("priority_codes", "")!!.split('|').filter { it.isNotBlank() })
     }
     var aliases by remember {
         mutableStateOf(preferences.getString("aliases", "")!!.split('|').mapNotNull { entry ->
@@ -541,35 +541,46 @@ private fun PriorityMaterials(
         shape = RoundedCornerShape(16.dp),
     ) {
         Column(Modifier.padding(18.dp)) {
-            Text("المواد الأساسية", color = Navy, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-            Text("تظهر أولًا في كل تقرير وتُحفظ تلقائيًا", color = Color(0xFF687782), fontSize = 12.sp)
+            Text("أولوية المواد", color = Navy, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text("اختر رقم الأولوية لكل مادة — القائمة تبدأ من 1 حتى عدد المواد", color = Color(0xFF687782), fontSize = 12.sp)
             Spacer(Modifier.height(12.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                (0 until 4).forEach { slot ->
-                    var expanded by remember { mutableStateOf(false) }
-                    val selected = materials.firstOrNull { it.itemCode == selectedCodes.getOrNull(slot) }
-                    Box(Modifier.weight(1f)) {
-                        OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp)) {
-                            Column(horizontalAlignment = Alignment.End) {
-                                Text("${slot + 1}", color = Teal, fontWeight = FontWeight.Bold)
-                                Text(selected?.let { aliases[it.itemCode]?.takeIf(String::isNotBlank) ?: it.defaultAlias() } ?: "اختر المادة", color = Navy, fontSize = 12.sp, maxLines = 1)
-                            }
+            materials.forEach { material ->
+                var expanded by remember(material.itemCode) { mutableStateOf(false) }
+                val code = material.itemCode
+                val priority = selectedCodes.indexOf(code).takeIf { it >= 0 }?.plus(1)
+                val label = aliases[code]?.takeIf(String::isNotBlank) ?: material.defaultAlias()
+                Row(
+                    Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Box {
+                        OutlinedButton(onClick = { expanded = true }, shape = RoundedCornerShape(10.dp)) {
+                            Text(priority?.toString() ?: "—", color = Teal, fontWeight = FontWeight.Bold)
                         }
                         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                            materials.forEach { material ->
+                            DropdownMenuItem(
+                                text = { Text("بدون أولوية") },
+                                onClick = {
+                                    onChange(selectedCodes.filterNot { it == code })
+                                    expanded = false
+                                },
+                            )
+                            (1..materials.size).forEach { rank ->
                                 DropdownMenuItem(
-                                    text = { Text("${aliases[material.itemCode]?.takeIf(String::isNotBlank) ?: material.defaultAlias()} (${material.itemCode})") },
+                                    text = { Text("أولوية $rank") },
                                     onClick = {
-                                        val next = selectedCodes.toMutableList()
-                                        while (next.size < 4) next.add("")
-                                        next[slot] = material.itemCode
-                                        onChange(next.take(4))
+                                        val next = selectedCodes.filterNot { it == code }.toMutableList()
+                                        next.add((rank - 1).coerceAtMost(next.size), code)
+                                        onChange(next)
                                         expanded = false
                                     },
                                 )
                             }
                         }
                     }
+                    Text(label, color = Navy, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), maxLines = 1)
+                    Text(code, color = Color(0xFF687782), fontSize = 12.sp)
                 }
             }
         }
